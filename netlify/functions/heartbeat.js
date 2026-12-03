@@ -11,8 +11,6 @@ exports.handler = async (event) => {
   } catch (e) {}
 
   const key = (body.key || '').toString().trim().toUpperCase();
-  const deviceId = (body.deviceId || '').toString().trim().slice(0, 128);
-
   if (!key) {
     return { statusCode: 400, body: JSON.stringify({ ok: false, reason: 'Key required' }) };
   }
@@ -27,22 +25,10 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ ok: false, reason: 'blocked' }) };
   }
 
-  const now = Date.now();
-
-  // Device ka live status + current session ka end-time update karo
-  if (deviceId && record.devices) {
-    const device = record.devices.find(d => d.id === deviceId);
-    if (device) {
-      device.lastHeartbeat = now;
-      if (device.sessions && device.sessions.length > 0) {
-        device.sessions[device.sessions.length - 1].end = now;
-      }
-    }
-  }
-
   const today = todayKey();
-  const usageToday = record.usage[today] || { secondsUsed: 0, lastHeartbeat: now };
+  const usageToday = record.usage[today] || { secondsUsed: 0, lastHeartbeat: Date.now() };
 
+  const now = Date.now();
   const lastBeat = usageToday.lastHeartbeat || now;
   const elapsedSeconds = Math.min(60, Math.max(0, (now - lastBeat) / 1000));
 

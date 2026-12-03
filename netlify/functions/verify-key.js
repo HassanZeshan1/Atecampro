@@ -49,12 +49,9 @@ exports.handler = async (event) => {
 
   if (!record.devices) {
     record.devices = (record.deviceIds || []).map(id => ({
-      id, model: 'Unknown (old data)', firstSeen: record.createdAt || Date.now(),
-      location: null, sessions: [],
+      id, model: 'Unknown (old data)', firstSeen: record.createdAt || Date.now(), location: null,
     }));
   }
-
-  const now = Date.now();
 
   if (deviceId) {
     const maxDevices = record.maxDevices || 1;
@@ -63,26 +60,20 @@ exports.handler = async (event) => {
     let locationData = null;
     if (rawLocation) {
       const address = await reverseGeocode(rawLocation.lat, rawLocation.lng);
-      locationData = { lat: rawLocation.lat, lng: rawLocation.lng, address, at: now };
+      locationData = { lat: rawLocation.lat, lng: rawLocation.lng, address, at: Date.now() };
     }
 
     if (!existing) {
       if (record.devices.length >= maxDevices) {
         record.flagged = true;
-        record.extraDeviceAttempt = { deviceId, deviceModel, at: now };
+        record.extraDeviceAttempt = { deviceId, deviceModel, at: Date.now() };
         await db.setJSON(key, record);
         return { statusCode: 200, body: JSON.stringify({ ok: false, reason: 'device_limit_reached' }) };
       }
-      record.devices.push({
-        id: deviceId, model: deviceModel, firstSeen: now, lastHeartbeat: now,
-        location: locationData, sessions: [{ start: now, end: now }],
-      });
+      record.devices.push({ id: deviceId, model: deviceModel, firstSeen: Date.now(), location: locationData });
     } else {
       existing.model = deviceModel;
-      existing.lastHeartbeat = now;
-      if (!existing.sessions) existing.sessions = [];
-      existing.sessions.push({ start: now, end: now }); // naya login = naya session
-      if (existing.sessions.length > 30) existing.sessions = existing.sessions.slice(-30); // sirf last 30 sessions rakho
+      existing.lastSeen = Date.now();
       if (locationData) existing.location = locationData;
     }
   }
@@ -96,7 +87,7 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ ok: false, reason: 'daily_limit_reached' }) };
   }
 
-  usageToday.lastHeartbeat = now;
+  usageToday.lastHeartbeat = Date.now();
   record.usage[today] = usageToday;
   await db.setJSON(key, record);
 

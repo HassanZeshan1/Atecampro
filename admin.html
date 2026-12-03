@@ -3,94 +3,82 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin — Key & Session Manager</title>
+<title>Admin — Key & Device Manager</title>
 <style>
-  :root {
-    --bg:#0a0a0f; --surface:#13131a; --surface2:#1a1a24; --border:#262633;
-    --text:#e4e4e9; --muted:#8b8b9a; --accent:#6366f1; --accent-soft:rgba(99,102,241,.12);
-    --ok:#22c55e; --ok-soft:rgba(34,197,94,.12); --danger:#ef4444; --danger-soft:rgba(239,68,68,.12);
-    --warn:#f59e0b; --warn-soft:rgba(245,158,11,.12);
-  }
+  :root { --bg:#0b0b12; --card:#151521; --accent:#7c5cff; --text:#eee; --muted:#9a9aab; --danger:#ff5c5c; --ok:#5cff9d; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,'Segoe UI',system-ui,sans-serif; padding:20px; line-height:1.5; }
-  .wrap { max-width:1000px; margin:0 auto; }
-  h1 { font-size:20px; font-weight:600; margin:0 0 2px; letter-spacing:-0.01em; }
-  h2 { font-size:15px; font-weight:600; margin:0 0 2px; color:var(--text); }
-  p.sub { color:var(--muted); margin:0 0 20px; font-size:13px; }
-  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
-  label { font-size:12px; color:var(--muted); display:block; margin-bottom:5px; font-weight:500; }
-  input { width:100%; padding:9px 12px; border-radius:7px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:13px; margin-bottom:12px; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; padding:24px; }
+  .wrap { max-width:1050px; margin:0 auto; }
+  h1 { font-size:22px; margin-bottom:4px; }
+  h2 { font-size:17px; margin-bottom:4px; }
+  p.sub { color:var(--muted); margin-top:0; margin-bottom:24px; font-size:14px; }
+  .card { background:var(--card); border:1px solid #232336; border-radius:14px; padding:22px; margin-bottom:22px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:6px; }
+  input { width:100%; padding:11px 14px; border-radius:8px; border:1px solid #2a2a3d; background:#0f0f18; color:var(--text); font-size:14px; margin-bottom:14px; }
   input:focus { outline:none; border-color:var(--accent); }
-  button { padding:9px 16px; border:none; border-radius:7px; background:var(--accent); color:#fff; font-weight:500; cursor:pointer; font-size:13px; transition:opacity .15s; }
-  button.secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
-  button.danger { background:var(--danger-soft); color:var(--danger); }
-  button.outline { background:transparent; border:1px solid var(--border); color:var(--muted); }
-  button:hover { opacity:.85; }
+  button { padding:11px 18px; border:none; border-radius:8px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; font-size:14px; }
+  button.secondary { background:#232336; }
+  button.danger { background:var(--danger); }
+  button:hover { opacity:.9; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
-  th { text-align:left; padding:8px 10px; color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.03em; border-bottom:1px solid var(--border); }
-  td { padding:10px; border-bottom:1px solid var(--border); vertical-align:top; }
-  tr:last-child td { border-bottom:none; }
-  .badge { padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; display:inline-flex; align-items:center; gap:4px; }
-  .badge.active { background:var(--ok-soft); color:var(--ok); }
-  .badge.blocked { background:var(--danger-soft); color:var(--danger); }
-  .badge.warn { background:var(--warn-soft); color:var(--warn); }
-  .dot { width:6px; height:6px; border-radius:50%; display:inline-block; }
-  .dot.online { background:var(--ok); box-shadow:0 0 0 3px var(--ok-soft); }
-  .dot.offline { background:var(--muted); }
-  .key-mono { font-family:'SF Mono',Consolas,monospace; font-size:12px; color:var(--accent); font-weight:600; letter-spacing:.3px; }
-  .muted { color:var(--muted); font-size:11px; }
-  .msg { font-size:12px; margin-top:6px; min-height:16px; }
+  th, td { text-align:left; padding:12px 10px; border-bottom:1px solid #232336; vertical-align: top; }
+  th { color:var(--muted); font-weight:500; }
+  .badge { padding:3px 8px; border-radius:6px; font-size:11px; font-weight:600; display:inline-block; }
+  .badge.active { background:rgba(92,255,157,.15); color:var(--ok); }
+  .badge.blocked { background:rgba(255,92,92,.15); color:var(--danger); }
+  .key-mono { font-family:monospace; letter-spacing:.5px; color: #a29bfe; font-weight: 600; }
+  .device-box { margin-top: 6px; font-size: 11px; background: #0f0f18; padding: 6px 8px; border-radius: 6px; border: 1px solid #232336; }
+  .device-item { color: var(--muted); margin-bottom: 2px; }
+  .msg { font-size:13px; margin-top:8px; min-height:18px; }
   .msg.error { color:var(--danger); }
   .msg.ok { color:var(--ok); }
-  .row { display:flex; gap:10px; align-items:end; flex-wrap:wrap; }
-  .row > div { flex:1; min-width:120px; }
-  hr.sep { border:none; border-top:1px solid var(--border); margin:24px 0; }
-  details { margin-top:6px; }
-  summary { cursor:pointer; font-size:11px; color:var(--accent); font-weight:500; list-style:none; }
-  summary::-webkit-details-marker { display:none; }
-  summary:before { content:'▸ '; }
-  details[open] summary:before { content:'▾ '; }
-  .device-row { background:var(--surface2); border-radius:8px; padding:8px 10px; margin-top:6px; font-size:12px; }
-  .session-list { margin-top:6px; padding-left:10px; border-left:2px solid var(--border); }
-  .session-item { font-size:11px; color:var(--muted); padding:3px 0; }
-  .toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-  .toolbar strong { font-size:14px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  hr.sep { border:none; border-top:1px solid #232336; margin:28px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>License Key & Session Manager</h1>
-  <p class="sub">Keys generate karo, live sessions monitor karo, aur access manage karo.</p>
+  <h1>🛠️ License Key & Device Tracking Admin</h1>
+  <p class="sub">Keys generate karo, active devices monitor karo, aur block/unblock manage karo.</p>
 
   <div class="card">
     <label for="adminSecret">Admin Secret</label>
-    <input id="adminSecret" type="password" placeholder="••••••••">
+    <input id="adminSecret" type="password" placeholder="Netlify ADMIN_SECRET env var value">
+
     <div class="row">
-      <div>
-        <label for="label">Label</label>
+      <div style="flex:1">
+        <label for="label">Label (optional)</label>
         <input id="label" placeholder="optional note">
       </div>
-      <div style="flex:0 0 100px">
-        <label for="hours">Hours/day</label>
+      <div style="width:120px">
+        <label for="hours">Daily limit (hours)</label>
         <input id="hours" type="number" value="2" min="0.1" step="0.1">
       </div>
-      <div style="flex:0 0 100px">
+      <div style="width:110px">
         <label for="maxDevices">Max devices</label>
         <input id="maxDevices" type="number" value="1" min="1" step="1">
       </div>
     </div>
-    <button onclick="generateKey()">+ Generate Key</button>
+    <button onclick="generateKey()">+ Generate New Key</button>
     <div class="msg" id="genMsg"></div>
   </div>
 
   <div class="card">
-    <div class="toolbar">
-      <strong>All Keys</strong>
+    <div class="row" style="justify-content:space-between; margin-bottom:14px;">
+      <strong>All Keys & Device Status</strong>
       <button class="secondary" onclick="loadKeys()">↻ Refresh</button>
     </div>
     <table>
       <thead>
-        <tr><th>Key</th><th>Reseller</th><th>Status</th><th>Usage Today</th><th>Devices</th><th></th></tr>
+        <tr>
+          <th>Key</th>
+          <th>Label</th>
+          <th>Reseller</th>
+          <th>Status</th>
+          <th>Devices Used</th>
+          <th>Today's Usage</th>
+          <th>Action</th>
+        </tr>
       </thead>
       <tbody id="keysBody"></tbody>
     </table>
@@ -99,17 +87,17 @@
 
   <hr class="sep">
 
-  <h2>Resellers</h2>
+  <h2>👥 Resellers</h2>
   <p class="sub">Doosron ko apna khud ka key-generation access do.</p>
 
   <div class="card">
     <div class="row">
-      <div>
-        <label for="resellerLabel">Label</label>
-        <input id="resellerLabel" placeholder="jaise Ali - shop">
+      <div style="flex:1">
+        <label for="resellerLabel">Label (jaise "Ali - shop")</label>
+        <input id="resellerLabel" placeholder="reseller ka naam/note">
       </div>
-      <div>
-        <label for="resellerSecret">Password</label>
+      <div style="flex:1">
+        <label for="resellerSecret">Reseller ka password (khud set karo)</label>
         <input id="resellerSecret" placeholder="password jo unhe doge">
       </div>
     </div>
@@ -118,12 +106,14 @@
   </div>
 
   <div class="card">
-    <div class="toolbar">
+    <div class="row" style="justify-content:space-between; margin-bottom:14px;">
       <strong>All Resellers</strong>
       <button class="secondary" onclick="loadResellers()">↻ Refresh</button>
     </div>
     <table>
-      <thead><tr><th>ID</th><th>Label</th><th>Status</th><th></th></tr></thead>
+      <thead>
+        <tr><th>Reseller ID</th><th>Label</th><th>Status</th><th>Action</th></tr>
+      </thead>
       <tbody id="resellersBody"></tbody>
     </table>
     <div class="msg" id="resellerListMsg"></div>
@@ -132,79 +122,121 @@
 
 <script>
 const FUNCTIONS_BASE = '/.netlify/functions';
-function secret() { return document.getElementById('adminSecret').value.trim(); }
+
+function secret() {
+  return document.getElementById('adminSecret').value.trim();
+}
+
 function fmtSeconds(s) {
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
   return `${h}h ${m}m`;
 }
+
+// ---------- KEYS ----------
 
 async function generateKey() {
   const genMsg = document.getElementById('genMsg');
   const label = document.getElementById('label').value.trim();
   const hours = parseFloat(document.getElementById('hours').value) || 2;
   const maxDevices = parseInt(document.getElementById('maxDevices').value) || 1;
-  genMsg.className = 'msg'; genMsg.textContent = 'Generating...';
+
+  genMsg.className = 'msg';
+  genMsg.textContent = 'Generating...';
+
   try {
     const res = await fetch(`${FUNCTIONS_BASE}/generate-key`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
       body: JSON.stringify({ label, dailyLimitSeconds: Math.round(hours * 3600), maxDevices })
     });
     const data = await res.json();
-    if (!res.ok || !data.ok) { genMsg.className = 'msg error'; genMsg.textContent = data.error || 'Failed'; return; }
-    genMsg.className = 'msg ok'; genMsg.textContent = `✓ ${data.key}`;
+    if (!res.ok || !data.ok) {
+      genMsg.className = 'msg error';
+      genMsg.textContent = data.error || 'Failed — check admin secret';
+      return;
+    }
+    genMsg.className = 'msg ok';
+    genMsg.textContent = `✅ New key: ${data.key}`;
     document.getElementById('label').value = '';
     loadKeys();
-  } catch (e) { genMsg.className = 'msg error'; genMsg.textContent = 'Network error'; }
+  } catch (e) {
+    genMsg.className = 'msg error';
+    genMsg.textContent = 'Network error';
+  }
 }
 
 async function loadKeys() {
   const listMsg = document.getElementById('listMsg');
   const body = document.getElementById('keysBody');
-  listMsg.textContent = 'Loading...'; listMsg.className = 'msg';
+  listMsg.textContent = 'Loading...';
+  listMsg.className = 'msg';
+
   try {
-    const res = await fetch(`${FUNCTIONS_BASE}/list-keys`, { headers: { 'x-admin-secret': secret() } });
+    const res = await fetch(`${FUNCTIONS_BASE}/list-keys`, {
+      headers: { 'x-admin-secret': secret() }
+    });
     const data = await res.json();
-    if (!res.ok || !data.ok) { listMsg.className = 'msg error'; listMsg.textContent = data.error || 'Failed'; body.innerHTML = ''; return; }
+    if (!res.ok || !data.ok) {
+      listMsg.className = 'msg error';
+      listMsg.textContent = data.error || 'Failed — check admin secret';
+      body.innerHTML = '';
+      return;
+    }
     listMsg.textContent = '';
     body.innerHTML = data.keys.map(k => {
-      const devices = k.devices || [];
-      const deviceDetails = devices.map(d => `
-        <div class="device-row">
-          <span class="dot ${d.online ? 'online' : 'offline'}"></span>
-          <strong>${d.model}</strong>
-          <span class="muted"> · ${d.location} · ${d.online ? 'Online now' : 'Last seen ' + d.lastSeen}</span>
-          ${d.sessions.length ? `<details><summary>${d.sessions.length} session(s)</summary>
-            <div class="session-list">
-              ${d.sessions.map(s => `<div class="session-item">${s.start} → ${s.end} <span style="color:var(--text)">(${s.duration})</span></div>`).join('')}
-            </div>
-          </details>` : ''}
-        </div>
-      `).join('');
+      // صحیح گنتی اور ڈیوائسز کا ڈیٹا دکھانے کے لیے
+      const currentCount = k.deviceCount !== undefined ? k.deviceCount : (k.devices ? k.devices.length : 0);
+      let devicesHtml = `<strong>${currentCount}</strong> / ${k.maxDevices || 1}`;
+      
+      const devicesArr = k.devices || k.deviceList || k.connectedDevices;
+      if (Array.isArray(devicesArr) && devicesArr.length > 0) {
+        devicesHtml += `<div class="device-box">`;
+        devicesArr.forEach(dev => {
+          if (typeof dev === 'object' && dev !== null) {
+            const model = dev.model || dev.name || 'Unknown Device';
+            const devId = dev.id || dev.deviceId || '—';
+            const loc = dev.location || 'Not shared';
+            devicesHtml += `<div class="device-item" style="margin-bottom:4px;">💻 <b>${model}</b><br><span style="font-size:10px; color:#a29bfe;">ID: ${devId}</span><br><span style="font-size:10px; color:#5cff9d;">📍 Loc: ${loc}</span></div>`;
+          } else {
+            devicesHtml += `<div class="device-item">💻 ${dev}</div>`;
+          }
+        });
+        devicesHtml += `</div>`;
+      }
 
       return `
         <tr>
-          <td><span class="key-mono">${k.key}</span><br><span class="muted">${k.label || '—'}</span></td>
-          <td>${k.resellerId || '<span class="muted">Owner</span>'}</td>
+          <td class="key-mono">${k.key}</td>
+          <td>${k.label || '—'}</td>
+          <td>${k.resellerId || '<span style="color:var(--muted)">Owner</span>'}</td>
           <td>
             <span class="badge ${k.blocked ? 'blocked' : 'active'}">${k.blocked ? 'Blocked' : 'Active'}</span>
-            ${k.flagged ? '<br><span class="badge warn">⚠ Flagged</span>' : ''}
+            ${k.flagged ? '<br><span class="badge blocked">⚠️ Flagged</span>' : ''}
           </td>
+          <td>${devicesHtml}</td>
           <td>${fmtSeconds(k.usedTodaySeconds)} / ${fmtSeconds(k.dailyLimitSeconds)}</td>
-          <td>${k.deviceCount}/${k.maxDevices}${deviceDetails ? `<details><summary>Details</summary>${deviceDetails}</details>` : ''}</td>
           <td>
-            <button class="${k.blocked ? 'secondary' : 'danger'}" style="padding:5px 10px;font-size:11px" onclick="toggleBlock('${k.key}', ${!k.blocked})">${k.blocked ? 'Unblock' : 'Block'}</button>
-            <button class="outline" style="padding:5px 10px;font-size:11px;margin-left:4px" onclick="deleteKey('${k.key}')">Delete</button>
+            <button class="${k.blocked ? '' : 'danger'}" style="padding:6px 10px;font-size:12px"
+              onclick="toggleBlock('${k.key}', ${!k.blocked})">
+              ${k.blocked ? 'Unblock' : 'Block'}
+            </button>
+            <button class="danger" style="padding:6px 10px;font-size:12px;margin-left:4px" onclick="deleteKey('${k.key}')">Delete</button>
           </td>
         </tr>
       `;
     }).join('');
-  } catch (e) { listMsg.className = 'msg error'; listMsg.textContent = 'Network error'; }
+  } catch (e) {
+    listMsg.className = 'msg error';
+    listMsg.textContent = 'Network error';
+  }
 }
 
 async function toggleBlock(key, blocked) {
   try {
     const res = await fetch(`${FUNCTIONS_BASE}/block-key`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
       body: JSON.stringify({ key, blocked })
     });
     const data = await res.json();
@@ -213,10 +245,11 @@ async function toggleBlock(key, blocked) {
 }
 
 async function deleteKey(key) {
-  if (!confirm(`Delete key ${key}?`)) return;
+  if (!confirm(`Pakka delete karna hai key ${key}?`)) return;
   try {
     const res = await fetch(`${FUNCTIONS_BASE}/delete-key`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
       body: JSON.stringify({ key })
     });
     const data = await res.json();
@@ -224,34 +257,62 @@ async function deleteKey(key) {
   } catch (e) {}
 }
 
+// ---------- RESELLERS ----------
+
 async function createReseller() {
   const genMsg = document.getElementById('resellerGenMsg');
   const label = document.getElementById('resellerLabel').value.trim();
   const resellerSecret = document.getElementById('resellerSecret').value.trim();
-  if (!resellerSecret) { genMsg.className = 'msg error'; genMsg.textContent = 'Password daalo'; return; }
-  genMsg.className = 'msg'; genMsg.textContent = 'Creating...';
+
+  if (!resellerSecret) {
+    genMsg.className = 'msg error';
+    genMsg.textContent = 'Password daalo';
+    return;
+  }
+
+  genMsg.className = 'msg';
+  genMsg.textContent = 'Creating...';
+
   try {
     const res = await fetch(`${FUNCTIONS_BASE}/create-reseller`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
       body: JSON.stringify({ label, secret: resellerSecret })
     });
     const data = await res.json();
-    if (!res.ok || !data.ok) { genMsg.className = 'msg error'; genMsg.textContent = data.error || 'Failed'; return; }
-    genMsg.className = 'msg ok'; genMsg.textContent = `✓ ${data.id}`;
+    if (!res.ok || !data.ok) {
+      genMsg.className = 'msg error';
+      genMsg.textContent = data.error || 'Failed';
+      return;
+    }
+    genMsg.className = 'msg ok';
+    genMsg.textContent = `✅ Reseller ID: ${data.id} — ye ID + password unhe do`;
     document.getElementById('resellerLabel').value = '';
     document.getElementById('resellerSecret').value = '';
     loadResellers();
-  } catch (e) { genMsg.className = 'msg error'; genMsg.textContent = 'Network error'; }
+  } catch (e) {
+    genMsg.className = 'msg error';
+    genMsg.textContent = 'Network error';
+  }
 }
 
 async function loadResellers() {
   const listMsg = document.getElementById('resellerListMsg');
   const body = document.getElementById('resellersBody');
-  listMsg.textContent = 'Loading...'; listMsg.className = 'msg';
+  listMsg.textContent = 'Loading...';
+  listMsg.className = 'msg';
+
   try {
-    const res = await fetch(`${FUNCTIONS_BASE}/list-resellers`, { headers: { 'x-admin-secret': secret() } });
+    const res = await fetch(`${FUNCTIONS_BASE}/list-resellers`, {
+      headers: { 'x-admin-secret': secret() }
+    });
     const data = await res.json();
-    if (!res.ok || !data.ok) { listMsg.className = 'msg error'; listMsg.textContent = data.error || 'Failed'; body.innerHTML = ''; return; }
+    if (!res.ok || !data.ok) {
+      listMsg.className = 'msg error';
+      listMsg.textContent = data.error || 'Failed';
+      body.innerHTML = '';
+      return;
+    }
     listMsg.textContent = '';
     body.innerHTML = data.resellers.map(r => `
       <tr>
@@ -259,18 +320,25 @@ async function loadResellers() {
         <td>${r.label || '—'}</td>
         <td><span class="badge ${r.blocked ? 'blocked' : 'active'}">${r.blocked ? 'Blocked' : 'Active'}</span></td>
         <td>
-          <button class="${r.blocked ? 'secondary' : 'danger'}" style="padding:5px 10px;font-size:11px" onclick="toggleResellerBlock('${r.id}', ${!r.blocked})">${r.blocked ? 'Unblock' : 'Block'}</button>
-          <button class="outline" style="padding:5px 10px;font-size:11px;margin-left:4px" onclick="deleteReseller('${r.id}')">Delete</button>
+          <button class="${r.blocked ? '' : 'danger'}" style="padding:6px 10px;font-size:12px"
+            onclick="toggleResellerBlock('${r.id}', ${!r.blocked})">
+            ${r.blocked ? 'Unblock' : 'Block'}
+          </button>
+          <button class="danger" style="padding:6px 10px;font-size:12px;margin-left:4px" onclick="deleteReseller('${r.id}')">Delete</button>
         </td>
       </tr>
     `).join('');
-  } catch (e) { listMsg.className = 'msg error'; listMsg.textContent = 'Network error'; }
+  } catch (e) {
+    listMsg.className = 'msg error';
+    listMsg.textContent = 'Network error';
+  }
 }
 
 async function toggleResellerBlock(id, blocked) {
   try {
     const res = await fetch(`${FUNCTIONS_BASE}/block-reseller`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
       body: JSON.stringify({ id, blocked })
     });
     const data = await res.json();
@@ -279,10 +347,11 @@ async function toggleResellerBlock(id, blocked) {
 }
 
 async function deleteReseller(id) {
-  if (!confirm(`Delete reseller ${id}?`)) return;
+  if (!confirm(`Pakka delete karna hai reseller ${id}?`)) return;
   try {
     const res = await fetch(`${FUNCTIONS_BASE}/delete-reseller`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret() },
       body: JSON.stringify({ id })
     });
     const data = await res.json();
